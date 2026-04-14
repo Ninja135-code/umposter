@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#080818">
+<title>SpyFall CZ</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Nunito','Segoe UI',sans-serif;background:#080818;color:#e8e4ff;overflow-x:hidden;}
+input,textarea,button{font-family:inherit;}
+@keyframes popIn{0%{transform:scale(0.55) translateY(14px);opacity:0}70%{transform:scale(1.07) translateY(-2px)}100%{transform:scale(1) translateY(0);opacity:1}}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes slideIn{from{transform:translateX(-18px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes ripple{0%{transform:scale(0);opacity:0.65}100%{transform:scale(5);opacity:0}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-11px) rotate(2deg)}}
+@keyframes shake{0%,100%{transform:translateX(0) rotate(0)}15%{transform:translateX(-9px) rotate(-5deg)}30%{transform:translateX(9px) rotate(5deg)}45%{transform:translateX(-6px) rotate(-2deg)}60%{transform:translateX(6px) rotate(2deg)}80%{transform:translateX(-3px)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(160,96,255,0.5)}50%{box-shadow:0 0 0 13px rgba(160,96,255,0)}}
+@keyframes pulseRed{0%,100%{box-shadow:0 0 0 0 rgba(220,50,50,0.55)}50%{box-shadow:0 0 0 15px rgba(220,50,50,0)}}
+@keyframes bounceIn{0%{transform:scale(0.15);opacity:0}60%{transform:scale(1.18);opacity:1}80%{transform:scale(0.93)}100%{transform:scale(1)}}
+@keyframes checkPop{0%{transform:scale(0) rotate(-45deg);opacity:0}65%{transform:scale(1.4) rotate(8deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes confettiFall{0%{transform:translateY(-30px) rotate(0);opacity:1}100%{transform:translateY(110vh) rotate(800deg);opacity:0}}
+@keyframes glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.28) drop-shadow(0 0 16px rgba(168,85,247,0.7))}}
+@keyframes bgOrb{0%,100%{opacity:.45;transform:translate(-50%,-50%) scale(1)}50%{opacity:.75;transform:translate(-50%,-50%) scale(1.1)}}
+@keyframes impostorPulse{0%,100%{background:linear-gradient(135deg,#3a0808,#7a1a1a,#b02020)}50%{background:linear-gradient(135deg,#5a0a0a,#aa2020,#e03030)}}
+@keyframes wordGlow{0%,100%{text-shadow:0 0 20px rgba(100,160,255,0.5)}50%{text-shadow:0 0 40px rgba(100,160,255,0.9),0 0 60px rgba(100,160,255,0.4)}}
+@keyframes starTwinkle{0%,100%{opacity:0.2;transform:scale(1)}50%{opacity:1;transform:scale(1.4)}}
+@keyframes particleDrift{0%{transform:translateY(0) translateX(0) rotate(0deg);opacity:0.6}50%{opacity:1}100%{transform:translateY(-100vh) translateX(40px) rotate(360deg);opacity:0}}
+@keyframes gridLine{0%,100%{opacity:0.03}50%{opacity:0.08}}
+.star{position:fixed;border-radius:50%;pointer-events:none;z-index:0;animation:starTwinkle var(--d) var(--dl) ease-in-out infinite;}
+.particle{position:fixed;pointer-events:none;z-index:0;animation:particleDrift var(--d) var(--dl) linear infinite;}
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.tap:active{transform:scale(0.93)!important;}
+.screen{width:100%;max-width:440px;min-height:100vh;display:flex;flex-direction:column;padding:22px 18px 110px;gap:14px;position:relative;z-index:1;}
+.card{border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;position:relative;overflow:hidden;transition:background .2s,border .2s;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+.row{display:flex;gap:10px;}
+.ripple-dot{position:absolute;width:16px;height:16px;margin-left:-8px;margin-top:-8px;border-radius:50%;background:rgba(255,255,255,0.45);animation:ripple .65s ease-out forwards;pointer-events:none;}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.78);display:flex;align-items:flex-end;z-index:200;animation:fadeIn .2s ease;}
+.sheet{border-radius:22px 22px 0 0;width:100%;max-width:440px;margin:0 auto;padding:26px 22px 46px;display:flex;flex-direction:column;gap:14px;animation:slideUp .3s ease;}
+.orb{position:fixed;border-radius:50%;filter:blur(65px);pointer-events:none;z-index:0;}
+.confetti-piece{position:absolute;top:0;}
+#confetti-container{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+const CATS = {
+  Zvířata:["pes","kočka","had","žirafa","slon","tygr","lev","medvěd","vlk","liška","zajíc","jelen","opice","zebra","krokodýl","papoušek","delfín","koala","tučňák","kůň","kráva","prase","ovce","slepice","králík","veverka","jezevec","vydra","los","sob","nosorožec","hroch","žralok","velryba","chobotnice","krab","motýl","včela","mravenec","žába","ještěrka","chameleon","morče","pštros","plameňák","klokan","gepard","tapír","lama"],
+  Jídlo:["pizza","hamburger","sushi","tacos","pasta","polévka","salát","sendvič","palačinka","waffle","zmrzlina","dort","čokoláda","sýr","chléb","máslo","vejce","slanina","klobása","kuře","ryba","krevety","mrkev","brambora","rajče","okurka","paprika","cibule","česnek","jablko","banán","jahoda","malina","borůvka","hrozno","meloun","pomeranč","citron","mango","ananas","kiwi","avokádo","ořechy","med","jogurt","mléko","káva","čaj","limonáda","donut","muffin"],
+  Předměty:["stůl","židle","kniha","pero","nůž","vidlička","lžíce","talíř","hrnek","sklenice","lampa","okno","dveře","klíč","zámek","zrcadlo","hodiny","budík","telefon","počítač","televize","rádio","kamera","foťák","kolo","auto","loď","letadlo","vlak","kufr","taška","deštník","čepice","boty","rukavice","šála","brýle","peněženka","mapa","svíčka","zápalky","provaz","nůžky","kladivo","šroubovák","lopata","polštář","lednice","trouba","pánev","termoska"],
+  Filmy:["Titanic","Matrix","Avatar","Avengers","Batman","Superman","Spiderman","Frozen","Shrek","Lion King","Gladiator","Inception","Interstellar","Joker","Forrest Gump","Home Alone","Jurassic Park","Star Wars","Harry Potter","Pán prstenů","Terminator","Alien","Rocky","Rambo","Die Hard","Iron Man","Thor","Black Panther","Deadpool","Strážci galaxie","Oppenheimer","Barbie","Top Gun","Duna","Bohemian Rhapsody","Sám doma","Polar Express"],
+  Místa:["škola","nemocnice","hřiště","park","les","hora","pláž","moře","řeka","jezero","město","vesnice","farma","zoo","muzeum","knihovna","kino","divadlo","restaurace","kavárna","supermarket","nádraží","letiště","přístav","hrad","zámek","kostel","palác","věž","most","náměstí","zahrada","bazén","stadion","tělocvična","laboratoř","továrna","garáž","hřbitov","aquapark","cirkus","lunapark","diskotéka","hospoda","lázně","jeskyně","džungle","sopka"],
+  Sporty:["fotbal","hokej","tenis","basketbal","volejbal","baseball","golf","plavání","atletika","cyklistika","lyžování","snowboard","skateboard","surfing","karate","judo","box","wrestling","gymnastika","jóga","pilates","horolezectví","maraton","badminton","stolní tenis","squash","ragby","florbal","curling","šerm","lukostřelba","vzpírání","sprint","triatlon","pétanque","kuželky","šipky","billiard","šachy","bowling","padel"],
+  Vánoce:["stromek","dárky","Ježíšek","Santa","sněhulák","sněhová vločka","punč","cukroví","koleda","zvoneček","hvězda","betlém","sob","sáně","komín","jedle","smrk","světla","girlanda","koule","svíčka","adventní věnec","kapřík","štědrý večer","Silvestr","vánoční trh","svařák","perník","jmelí","elfové","sněhová koule"],
+  Profese:["lékař","učitel","policista","hasič","pilot","kuchař","číšník","programátor","architekt","právník","soudce","herec","zpěvák","malíř","fotograf","novinář","astronaut","vědec","biolog","chemik","psycholog","zubař","veterinář","záchranář","elektrikář","instalatér","zahradník","zemědělec","rybář","závodní jezdec","módní návrhář"],
+  Příroda:["slunce","měsíc","hvězda","duha","bouřka","blesk","déšť","sníh","mlha","vítr","tornádo","zemětřesení","sopka","lavina","led","mraky","hora","údolí","řeka","jezero","oceán","poušť","džungle","savana","les","louka","pole","útes","jeskyně","ostrov","západ slunce","severní záře","meteor","zatmění slunce","černá díra"],
+  Technologie:["smartphone","tablet","počítač","laptop","monitor","klávesnice","myš","tiskárna","router","wifi","bluetooth","drone","robot","AI","internet","sociální sítě","konzole","PlayStation","Xbox","Nintendo","VR brýle","chytrý dům","elektrické auto","raketa","satelit","GPS","procesor","baterie","solární panel","mikroskop","teleskop","3D tiskárna","blockchain","kryptoměna"],
+  Pohádky:["Popelka","Sněhurka","Šípková Růženka","Červená Karkulka","Pinocchio","Alenka","Petr Pan","Zlatovláska","drak","čarodějnice","princ","princezna","víla","trpaslík","obr","skřítek","jednorozec","fénix","kouzelná hůlka","zlatá rybka","džin","létající koberec","kouzelný meč","poklad","hradní věž"],
+  Hudba:["kytara","klavír","housle","bicí","saxofon","trumpeta","flétna","basa","keyboard","ukulele","harmonika","akordeon","viola","harfa","klarinet","rock","pop","jazz","klasika","hip hop","reggae","metal","folk","country","elektronická","disco","blues","soul","rap","techno","house","koncert","festival","Grammy","mikrofon"],
+  Oblečení:["tričko","kalhoty","džíny","sukně","šaty","sako","bunda","kabát","mikina","svetr","teplák","pyžamo","ponožky","kravata","šátek","čepice","klobouk","brýle","hodinky","náramek","náhrdelník","prsten","opasky","boty","tenisky","lodičky","sandály","pantofle","kozačky","rukavice","šála","plavky"],
+  Cestování:["letadlo","vlak","autobus","loď","motorka","kolo","taxík","trajekt","helikoptéra","karaván","stan","hotel","hostel","pláž","hora","ostrov","přístav","letiště","nádraží","pas","vízum","mapa","GPS","batoh","kufr","výlet","túra","safari","dovolená","suvenýr","pohlednice"],
+  Emoce:["radost","smutek","strach","hněv","překvapení","lítost","naděje","láska","závist","žárlivost","hrdost","stud","vina","úzkost","nuda","nadšení","klid","zmatek","zklamání","vzrušení","nostalgie","empatie","soucit","vděčnost","frustrace","euforie","melancholie","touha","důvěra","odpor","beznaděj","odhodlání"],
+  Věda:["fyzika","chemie","biologie","matematika","astronomie","geologie","ekologie","genetika","psychologie","sociologie","filozofie","etika","logika","statistika","algoritmus","buňka","DNA","atom","molekula","elektrón","gravitace","relativita","evoluce","experiment","hypotéza","teorie","vzorec","mikroskop","teleskop","Nobel","Einstein","Darwin","Newton","Curie"],
+  Pohyb:["běh","skok","plazení","létání","plavání","lezení","tančení","kráčení","cválání","klouzání","otočení","kotouly","stoj na rukou","přemet","salto","kliky","dřepy","plank","yoga","meditace","strečink","aerobic","zumba","pilates","kick box","parkour","akrobacie","trampolína","vzpírání","sprint","štafeta","překážky"],
+  Přísloví:["bez práce nejsou koláče","kdo hledá najde","jedna vlaštovka jaro nedělá","dvakrát měř jednou řež","ranní ptáče dál doskáče","vlk se nažral koza zůstala celá","všechno zlé je pro něco dobré","čas jsou peníze","každý svého štěstí strůjce","lépe pozdě než nikdy","trpělivost přináší růže","v nouzi poznáš přítele","vrana k vráně sedá"],
+  "Pohádkové postavy":["Křemílek","Vochomůrka","Rumcajs","Manka","Cipísek","Bob","Bobek","Pat","Mat","Krakonoš","Rákosníček","Vodník","Šípková Růženka","Popelka","Pinocchio","Sněhurka","Červená Karkulka","Petr Pan","Alenka","Zlatovláska","Paleček","Malá čarodějnice"],
+  Minecraft:["diamant","creeper","steve","enderman","netherová brána","diamantový meč","tnt","obsidián","nether","end","blaze","sliz","ghast","zombie","kostra","pavouk","enderdragon","wither","sněhový golem","železný golem","vesničan","pevnost","vesnice","dungeon","poklad","bedrock","elytra","trident"],
+  Marvel:["Iron Man","Spider-Man","Captain America","Thor","Hulk","Black Widow","Hawkeye","Thanos","Loki","Doctor Strange","Black Panther","Ant-Man","Scarlet Witch","Vision","Falcon","Guardians","Groot","Rocket","Star-Lord","Gamora","Nebula","Nick Fury","Ultron","Hela","Deadpool","Wanda"],
+  "Pohyb těla":["srdce","plíce","mozek","játra","ledviny","žaludek","střevo","páteř","žebra","lebka","kosti","svaly","kůže","vlasy","zuby","jazyk","oči","uši","nos","ústa","ruce","nohy","prsty","kolena","lokty","ramena","krk","brada","čelo","tváře"],
+  "Jídla světa":["sushi","tacos","pasta","pizza","kebab","paella","ramen","pho","kimchi","hummus","falafel","gyros","curry","pad thai","dim sum","pierogi","goulash","couscous","tiramisu","croissant","baguette","pretzel","burrito","nachos","baklava","moussaka","schnitzel"],
+  Počasí:["déšť","sníh","kroupy","bouřka","blesk","hrom","mlha","mráz","vedro","vítr","tornádo","hurikán","cyklón","duha","oblačno","jasno","mrholení","sněhová bouře","písečná bouře","rosa","jinovatka","námraza","sluneční svit","teplota","vlhkost","inverze","smog"],
+  "Školní předměty":["matematika","čeština","angličtina","dějepis","zeměpis","fyzika","chemie","biologie","informatika","tělocvik","výtvarná výchova","hudební výchova","občanská nauka","přírodopis","literatura","němčina","španělština","filozofie","psychologie","etika","ekonomika","právo","sociologie"],
+  Superhrdiny:["Superman","Batman","Wonder Woman","Flash","Green Lantern","Aquaman","Supergirl","Batgirl","Robin","Joker","Lex Luthor","Penguin","Riddler","Poison Ivy","Harley Quinn","Bane","Darkseid","Sinestro"],
+  Hry:["šachy","dáma","karty","monopoly","scrabble","uno","twister","jenga","člověče nezlob se","kostky","kuželky","bingo","domino","mahjong","blackjack","piškvorky","lodě","riziko","catan","dixit","dobble","codenames","ticket to ride","pandemic","mysterium","7 divů světa"],
+  Řemesla:["tesař","kovář","zedník","truhlář","klempíř","instalatér","elektrikář","malíř","tapetář","kameník","sklenář","sedlář","ševc","krejčí","hodinář","zlatník","hrnčíř","košíkář","tkadlec","řezbář","sochař","sklář","bednář","knihař"],
+};
+
+const CATS_EN = {
+  Animals:["dog","cat","snake","giraffe","elephant","tiger","lion","bear","wolf","fox","rabbit","deer","monkey","zebra","crocodile","parrot","dolphin","koala","penguin","horse","cow","pig","sheep","chicken","squirrel","badger","otter","moose","reindeer","rhino","hippo","shark","whale","octopus","crab","butterfly","bee","ant","frog","lizard","chameleon","guinea pig","ostrich","flamingo","kangaroo","cheetah","tapir","llama"],
+  Food:["pizza","hamburger","sushi","tacos","pasta","soup","salad","sandwich","pancake","waffle","ice cream","cake","chocolate","cheese","bread","butter","egg","bacon","sausage","chicken","fish","shrimp","carrot","potato","tomato","cucumber","pepper","onion","garlic","apple","banana","strawberry","raspberry","blueberry","grapes","melon","orange","lemon","mango","pineapple","kiwi","avocado","nuts","honey","yogurt","milk","coffee","tea","lemonade","donut","muffin"],
+  Objects:["table","chair","book","pen","knife","fork","spoon","plate","mug","glass","lamp","window","door","key","lock","mirror","clock","alarm","phone","computer","television","radio","camera","bicycle","car","ship","plane","train","suitcase","bag","umbrella","hat","shoes","gloves","scarf","glasses","wallet","map","candle","matches","rope","scissors","hammer","screwdriver","shovel","pillow","fridge","oven","pan","thermos"],
+  Movies:["Titanic","Matrix","Avatar","Avengers","Batman","Superman","Spiderman","Frozen","Shrek","Lion King","Gladiator","Inception","Interstellar","Joker","Forrest Gump","Home Alone","Jurassic Park","Star Wars","Harry Potter","Lord of the Rings","Terminator","Alien","Rocky","Rambo","Die Hard","Iron Man","Thor","Black Panther","Deadpool","Guardians","Oppenheimer","Barbie","Top Gun","Dune","Bohemian Rhapsody","Polar Express"],
+  Places:["school","hospital","playground","park","forest","mountain","beach","sea","river","lake","city","village","farm","zoo","museum","library","cinema","theater","restaurant","café","supermarket","station","airport","harbor","castle","church","palace","tower","bridge","square","garden","pool","stadium","gym","laboratory","factory","garage","cemetery","theme park","circus","nightclub","pub","spa","cave","jungle","volcano"],
+  Sports:["soccer","hockey","tennis","basketball","volleyball","baseball","golf","swimming","athletics","cycling","skiing","snowboard","skateboard","surfing","karate","judo","boxing","wrestling","gymnastics","yoga","pilates","climbing","marathon","badminton","table tennis","squash","rugby","curling","fencing","archery","weightlifting","sprint","triathlon","pétanque","bowling","billiards","chess","darts","bowling","padel"],
+  Christmas:["tree","gifts","Santa","snowman","snowflake","punch","cookies","carol","bell","star","nativity","angel","reindeer","sleigh","chimney","fir","lights","garland","ornament","candle","advent wreath","carp","Christmas Eve","New Year","Christmas market","mulled wine","gingerbread","mistletoe","elves","snow globe"],
+  Professions:["doctor","teacher","police officer","firefighter","pilot","cook","waiter","programmer","architect","lawyer","judge","actor","singer","painter","photographer","journalist","astronaut","scientist","biologist","chemist","psychologist","dentist","vet","paramedic","electrician","plumber","gardener","farmer","fisherman","race driver","fashion designer"],
+  Nature:["sun","moon","star","rainbow","storm","lightning","rain","snow","fog","wind","tornado","earthquake","volcano","avalanche","ice","clouds","sky","mountain","valley","river","lake","ocean","desert","jungle","savanna","forest","meadow","field","cliff","cave","island","coast","sunset","northern lights","meteor","eclipse","black hole"],
+  Technology:["smartphone","tablet","computer","laptop","monitor","keyboard","mouse","printer","router","wifi","bluetooth","drone","robot","AI","internet","social media","console","PlayStation","Xbox","Nintendo","VR glasses","smart home","electric car","rocket","satellite","GPS","processor","battery","solar panel","telescope","3D printer","blockchain","cryptocurrency"],
+  "Fairy Tales":["Cinderella","Snow White","Sleeping Beauty","Red Riding Hood","Pinocchio","Alice","Peter Pan","Rapunzel","dragon","witch","prince","princess","fairy","dwarf","giant","gnome","unicorn","phoenix","magic wand","golden fish","genie","flying carpet","magic sword","treasure","castle tower"],
+  Music:["guitar","piano","violin","drums","saxophone","trumpet","flute","bass","keyboard","ukulele","harmonica","accordion","viola","harp","clarinet","rock","pop","jazz","classical","hip hop","reggae","metal","folk","country","electronic","disco","blues","soul","rap","techno","house","concert","festival","Grammy","microphone"],
+  Clothing:["t-shirt","pants","jeans","skirt","dress","blazer","jacket","coat","hoodie","sweater","tracksuit","pajamas","socks","tie","scarf","cap","hat","glasses","watch","bracelet","necklace","ring","belt","shoes","sneakers","heels","sandals","slippers","boots","gloves","swimsuit"],
+  Travel:["airplane","train","bus","ship","motorcycle","bike","taxi","ferry","helicopter","camper","tent","hotel","hostel","beach","mountain","island","harbor","airport","station","passport","visa","map","GPS","backpack","suitcase","trip","hike","safari","vacation","souvenir","postcard"],
+  Emotions:["joy","sadness","fear","anger","surprise","regret","hope","love","envy","jealousy","pride","shame","guilt","anxiety","boredom","enthusiasm","calm","confusion","disappointment","excitement","nostalgia","empathy","compassion","gratitude","frustration","euphoria","melancholy","desire","trust","disgust","hopelessness","determination"],
+  Science:["physics","chemistry","biology","mathematics","astronomy","geology","ecology","genetics","psychology","sociology","philosophy","ethics","logic","statistics","algorithm","cell","DNA","atom","molecule","electron","gravity","relativity","evolution","experiment","hypothesis","theory","formula","microscope","telescope","Nobel","Einstein","Darwin","Newton","Curie"],
+  Minecraft:["diamond","creeper","steve","enderman","nether portal","diamond sword","tnt","obsidian","nether","end","blaze","slime","ghast","zombie","skeleton","spider","ender dragon","wither","snow golem","iron golem","villager","fortress","village","dungeon","treasure","bedrock","elytra","trident"],
+  Marvel:["Iron Man","Spider-Man","Captain America","Thor","Hulk","Black Widow","Hawkeye","Thanos","Loki","Doctor Strange","Black Panther","Ant-Man","Scarlet Witch","Vision","Falcon","Guardians","Groot","Rocket","Star-Lord","Gamora","Nebula","Nick Fury","Ultron","Hela","Deadpool","Wanda"],
+  Weather:["rain","snow","hail","storm","lightning","thunder","fog","frost","heat","wind","tornado","hurricane","cyclone","rainbow","cloudy","sunny","drizzle","blizzard","sandstorm","dew","frost","ice","sunshine","temperature","humidity","inversion","smog"],
+  Games:["chess","checkers","cards","monopoly","scrabble","uno","twister","jenga","ludo","dice","bowling","bingo","domino","mahjong","blackjack","tic-tac-toe","battleship","risk","catan","dixit","dobble","codenames","ticket to ride","pandemic","mysterium","7 wonders"],
+};
+
+// ─── TRANSLATIONS ─────────────────────────────────────────────────────────────
+const TR = {
+  cs: {
+    appSub:"Kdo je podvodník?",
+    players:"Hráči", impostors:"Podvodníci",
+    category:"Kategorie", allCategories:"Všechny kategorie",
+    options:"Možnosti", showCategory:"Zobrazit kategorii podvodníkovi",
+    showHint:"Zobrazit nápovědu podvodníkovi",
+    startGame:"🚀 Spustit hru",
+    settings:"Nastavení", appearance:"Vzhled", darkMode:"Tmavý režim",
+    active:"Aktivní", inactive:"Vypnutý",
+    about:"O aplikaci", version:"verze", createdBy:"Vytvořil",
+    withHelp:"s pomocí", stats:"Info",
+    totalCats:"Kategorie celkem", playersInGame:"Hráči v hře",
+    deleteData:"🗑 Smazat uložená data",
+    deleteConfirm:"Opravdu smazat všechna uložená data? (vlastní kategorie, hráči, nastavení)",
+    language:"Jazyk",
+    playerSelect:"Hráči", tapToView:"Klepni", alreadySeen:"Viděno ✓",
+    allSeen:"🎉 Všichni viděli svou kartu!", remaining:"Zbývá",
+    player:"Hráč", secret:"Tajné slovo", warn:"⚠ Pozor!",
+    impostor:"Jsi PODVODNÍK!", blend:"Snaž se splynout s ostatními 🎭",
+    catLabel:"KATEGORIE", othersUnknown:"Ostatní ho neznají! 🤫",
+    readDone:"✓ Přečteno — zavřít 🔒",
+    allReady:"🚀 Všichni připraveni — Hrát!",
+    playing:"🎮 Hra probíhá", timer:"Čas hry",
+    pause:"⏸ Pauza", play:"▶ Spustit", reset:"↺ Reset",
+    catLabel2:"Kategorie", endRound:"🏁 Ukončit & Odhalit výsledky",
+    results:"🏆 Výsledky", secretWas:"Tajné slovo bylo",
+    impostorsLabel:"🕵️ Podvodníci", innocentsLabel:"✅ Nevinní",
+    playAgain:"🔄 Hrát znovu",
+    editHint:"Klepni na jméno pro úpravu ✏️",
+    newName:"Nové jméno...", add:"+ Přidat", remove:"− Odebrat",
+    catScreen:"📂 Kategorie", allCats:"Všechny", allCatsDesc:"Vše dohromady",
+    custom:"Vlastní", customDesc:"Vytvořit kategorii",
+    customTitle:"✨ Vlastní kategorie", nameLabel:"Název",
+    wordsLabel:"Slova (každé na nový řádek nebo čárka)",
+    cancel:"Zrušit", save:"Uložit", words:"slov",
+    impostorMode:"🕵️ Mód podvodníků",
+    fixed:"Pevný", fixedDesc:"Vždy přesně N",
+    balanced:"Vyvážený", balancedDesc:"~1 na 3 hráče",
+    chaos:"Chaos", chaosDesc:"Může být kdokoliv",
+    random:"Náhodný", randomDesc:"Vlastní rozsah",
+    autoFor:"Pro", players2:"hráčů →", impostor2:"podvodník",
+    impostors2:"podvodníků",
+    nobodyKnows:"Nikdo neví kolik podvodníků je!",
+    range:"Každou hru jiný počet:", confirm:"Potvrdit",
+    min:"Min:", max:"Max:",
+    nameOfGame:"SpyFall",
+  },
+  en: {
+    appSub:"Who is the spy?",
+    players:"Players", impostors:"Impostors",
+    category:"Category", allCategories:"All categories",
+    options:"Options", showCategory:"Show category to impostor",
+    showHint:"Show hint to impostor",
+    startGame:"🚀 Start game",
+    settings:"Settings", appearance:"Appearance", darkMode:"Dark mode",
+    active:"Active", inactive:"Inactive",
+    about:"About", version:"version", createdBy:"Created by",
+    withHelp:"with help of", stats:"Info",
+    totalCats:"Total categories", playersInGame:"Players in game",
+    deleteData:"🗑 Delete saved data",
+    deleteConfirm:"Really delete all saved data? (custom categories, players, settings)",
+    language:"Language",
+    playerSelect:"Players", tapToView:"Tap", alreadySeen:"Seen ✓",
+    allSeen:"🎉 Everyone has seen their card!", remaining:"Remaining",
+    player:"Player", secret:"Secret word", warn:"⚠ Warning!",
+    impostor:"You are the IMPOSTOR!", blend:"Try to blend in 🎭",
+    catLabel:"CATEGORY", othersUnknown:"Others don't know! 🤫",
+    readDone:"✓ Read — close 🔒",
+    allReady:"🚀 Everyone ready — Play!",
+    playing:"🎮 Game in progress", timer:"Game time",
+    pause:"⏸ Pause", play:"▶ Start", reset:"↺ Reset",
+    catLabel2:"Category", endRound:"🏁 End & Reveal results",
+    results:"🏆 Results", secretWas:"The secret word was",
+    impostorsLabel:"🕵️ Impostors", innocentsLabel:"✅ Innocents",
+    playAgain:"🔄 Play again",
+    editHint:"Tap name to edit ✏️",
+    newName:"New name...", add:"+ Add", remove:"− Remove",
+    catScreen:"📂 Categories", allCats:"All", allCatsDesc:"Everything",
+    custom:"Custom", customDesc:"Create category",
+    customTitle:"✨ Custom category", nameLabel:"Name",
+    wordsLabel:"Words (each on new line or comma)",
+    cancel:"Cancel", save:"Save", words:"words",
+    impostorMode:"🕵️ Impostor mode",
+    fixed:"Fixed", fixedDesc:"Always exactly N",
+    balanced:"Balanced", balancedDesc:"~1 per 3 players",
+    chaos:"Chaos", chaosDesc:"Could be anyone",
+    random:"Random", randomDesc:"Custom range",
+    autoFor:"For", players2:"players →", impostor2:"impostor",
+    impostors2:"impostors",
+    nobodyKnows:"Nobody knows how many impostors!",
+    range:"Different count each game:", confirm:"Confirm",
+    min:"Min:", max:"Max:",
+    nameOfGame:"SpyFall",
+  }
+};
+function t(key) { return (TR[S.lang||'cs']||TR.cs)[key] || key; }
+function getCats() {
+  const lang = S.lang||'cs';
+  const base = lang==='en' ? CATS_EN : CATS;
+  return {...base, ...Object.fromEntries((S.customCategories||[]).map(c=>[c.name,c.words]))};
+}
+  "linear-gradient(135deg,#667eea,#764ba2)",
+  "linear-gradient(135deg,#f093fb,#f5576c)",
+  "linear-gradient(135deg,#4facfe,#00f2fe)",
+  "linear-gradient(135deg,#43e97b,#38f9d7)",
+  "linear-gradient(135deg,#fa709a,#fee140)",
+  "linear-gradient(135deg,#a18cd1,#fbc2eb)",
+  "linear-gradient(135deg,#fccb90,#d57eeb)",
+  "linear-gradient(135deg,#fd7966,#fd3b5e)",
+  "linear-gradient(135deg,#0ba360,#3cba92)",
+  "linear-gradient(135deg,#f7971e,#ffd200)",
+  "linear-gradient(135deg,#30cfd0,#667eea)",
+  "linear-gradient(135deg,#e0c3fc,#8ec5fc)",
+];
+const ACCENT = ["#764ba2","#f5576c","#00f2fe","#38f9d7","#fee140","#fbc2eb","#d57eeb","#fd3b5e","#3cba92","#ffd200","#667eea","#8ec5fc"];
+
+const DARK = {bg:"linear-gradient(160deg,#07071a 0%,#0d0b22 60%,#07101c 100%)",solid:"#080818",card:"#14122a",border:"rgba(140,100,255,0.2)",selCard:"#271e55",selBorder:"#a060ff",text:"#e8e4ff",muted:"#7a78a8",faint:"#42405a",toggle:"#241e42",input:"#14122a",shadow:"rgba(0,0,0,0.5)"};
+const LIGHT = {bg:"linear-gradient(160deg,#f2eeff 0%,#e9e3ff 60%,#eef4ff 100%)",solid:"#f0eeff",card:"#ffffff",border:"rgba(120,80,200,0.15)",selCard:"#ede5ff",selBorder:"#7c3aed",text:"#1a1440",muted:"#6655aa",faint:"#aaa0cc",toggle:"#d4cce8",input:"#f8f6ff",shadow:"rgba(100,60,200,0.12)"};
+
+// ─── PERSISTENCE ─────────────────────────────────────────────────────────────
+const SAVE_KEYS = ['theme','lang','players','impostorCount','impostorMode','impostorMin','impostorMax',
+  'selectedCategories','showCategoryToImpostor','showHintToImpostor','customCategories'];
+
+function saveToStorage() {
+  try {
+    const data = {};
+    SAVE_KEYS.forEach(k => { data[k] = S[k]; });
+    localStorage.setItem('spyfall_save', JSON.stringify(data));
+  } catch(e) {}
+}
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem('spyfall_save');
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    SAVE_KEYS.forEach(k => { if (data[k] !== undefined) S[k] = data[k]; });
+  } catch(e) {}
+}
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let S = {
+  screen:"home", theme:"dark", lang:"cs",
+  players:["Hráč 1","Hráč 2","Hráč 3","Hráč 4","Hráč 5"],
+  impostorCount:2, impostorMode:"fixed", impostorMin:1, impostorMax:2,
+  selectedCategories:[], showCategoryToImpostor:true, showHintToImpostor:false,
+  customCategories:[], round:null, seenPlayers:[],
+};
+loadFromStorage();
+let T = S.theme === 'dark' ? DARK : LIGHT;
+
+function setState(partial) {
+  S = typeof partial === 'function' ? partial(S) : {...S, ...partial};
+  T = S.theme === 'dark' ? DARK : LIGHT;
+  document.body.style.background = T.solid;
+  saveToStorage();
+  render();
+}
+
+function allCats(){ return getCats(); }
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+// ─── DOM HELPERS ─────────────────────────────────────────────────────────────
+function el(tag, props={}, ...children) {
+  const e = document.createElement(tag);
+  if (props) {
+    for (const [k,v] of Object.entries(props)) {
+      if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (k === 'className') e.className = v;
+      else if (k === 'value') e.value = v;
+      else e.setAttribute(k, v);
+    }
+  }
+  for (const c of children.flat(Infinity)) {
+    if (c == null || c === false) continue;
+    e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  return e;
+}
+
+function rippleEffect(elem, color='rgba(255,255,255,0.45)') {
+  elem.addEventListener('pointerdown', e => {
+    const rect = elem.getBoundingClientRect();
+    const d = document.createElement('div');
+    d.className = 'ripple-dot';
+    d.style.cssText = `left:${e.clientX-rect.left}px;top:${e.clientY-rect.top}px;background:${color};`;
+    elem.appendChild(d);
+    setTimeout(() => d.remove(), 700);
+  });
+}
+
+function btn(text, onClick, style={}, variant='primary') {
+  const colors = {
+    primary: {background:'linear-gradient(135deg,#7c3aed,#a855f7)',color:'#fff',border:'none',boxShadow:'0 4px 22px rgba(120,60,255,0.38)'},
+    danger:  {background:'linear-gradient(135deg,#b91c1c,#ef4444)',color:'#fff',border:'none',boxShadow:'0 4px 18px rgba(220,50,50,0.38)'},
+    outline: {background:'transparent',color:'#a060ff',border:'1.5px solid #a060ff',boxShadow:'none'},
+    ghost:   {background:T.card,color:T.text,border:`1.5px solid ${T.border}`,boxShadow:`0 2px 8px ${T.shadow}`},
+  }[variant];
+  const b = el('button', {
+    className:'tap',
+    style:{...colors,borderRadius:'16px',padding:'15px 22px',fontSize:'16px',fontWeight:'800',
+      cursor:'pointer',width:'100%',letterSpacing:'0.4px',position:'relative',overflow:'hidden',...style},
+    onClick
+  }, text);
+  rippleEffect(b);
+  return b;
+}
+
+function card(children=[], onClick=null, style={}, selected=false) {
+  const c = document.createElement('div');
+  c.className = onClick ? 'card tap' : 'card';
+  Object.assign(c.style, {
+    background: selected ? T.selCard : T.card,
+    border: `1.5px solid ${selected ? T.selBorder : T.border}`,
+    color: T.text,
+    ...style
+  });
+  if (onClick) { c.addEventListener('click', onClick); rippleEffect(c); }
+  for (const ch of children) {
+    if (ch == null || ch === false) continue;
+    c.appendChild(typeof ch === 'string' ? document.createTextNode(ch) : ch);
+  }
+  return c;
+}
+
+function toggle(value, onChange) {
+  const t = el('button', {
+    className:'tap',
+    style:{width:'52px',height:'30px',borderRadius:'15px',background:value?'#7c3aed':T.toggle,
+      border:'none',cursor:'pointer',position:'relative',flexShrink:'0',transition:'background .25s',overflow:'hidden'},
+    onClick: () => onChange(!value)
+  });
+  const knob = el('div', {style:{position:'absolute',top:'4px',left:value?'26px':'4px',width:'22px',height:'22px',
+    borderRadius:'50%',background:'#fff',transition:'left .22s',boxShadow:'0 2px 6px rgba(0,0,0,0.28)'}});
+  t.appendChild(knob);
+  rippleEffect(t);
+  return t;
+}
+
+function sectionLabel(text) {
+  return el('div',{style:{fontSize:'11px',color:T.faint,fontWeight:'700',textTransform:'uppercase',letterSpacing:'1.2px',marginBottom:'10px'}}, text);
+}
+
+function backBtn(screen) {
+  const b = el('button',{className:'tap',style:{background:'none',border:'none',color:T.muted,fontSize:'26px',cursor:'pointer',padding:'4px 8px'},onClick:()=>setState({screen})},'←');
+  return b;
+}
+
+function confettiBurst() {
+  const c = document.getElementById('confetti-container') || (() => {
+    const d = el('div',{id:'confetti-container'}); document.body.appendChild(d); return d;
+  })();
+  c.innerHTML = '';
+  const colors = ["#a060ff","#ff6090","#60d0ff","#ffdd60","#50d090","#ff9040","#f093fb","#4facfe"];
+  for(let i=0;i<32;i++){
+    const p=el('div',{style:{
+      position:'absolute',top:'0',left:`${Math.random()*100}%`,
+      width:`${7+Math.random()*10}px`,height:`${7+Math.random()*10}px`,
+      background:colors[i%8],borderRadius:Math.random()>.5?'50%':'3px',
+      animation:`confettiFall ${1.2+Math.random()}s ${Math.random()*.8}s ease-in forwards`
+    }});
+    c.appendChild(p);
+  }
+  setTimeout(()=>{c.innerHTML='';},3500);
+}
+
+function buildBackground() {
+  // Remove old bg elements
+  document.querySelectorAll('.orb,.star,.particle,#bg-canvas').forEach(e=>e.remove());
+
+  const dark = S.theme === 'dark';
+  const frag = document.createDocumentFragment();
+
+  // Canvas for grid lines
+  const canvas = document.createElement('canvas');
+  canvas.id = 'bg-canvas';
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.strokeStyle = dark ? 'rgba(140,100,255,0.06)' : 'rgba(120,80,200,0.04)';
+  ctx.lineWidth = 1;
+  const spacing = 44;
+  for(let x=0;x<canvas.width;x+=spacing){ ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);ctx.stroke(); }
+  for(let y=0;y<canvas.height;y+=spacing){ ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke(); }
+  // diagonal accent lines
+  ctx.strokeStyle = dark ? 'rgba(160,96,255,0.04)' : 'rgba(120,60,200,0.03)';
+  for(let i=-canvas.height;i<canvas.width;i+=120){
+    ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i+canvas.height,canvas.height);ctx.stroke();
+  }
+  document.body.insertBefore(canvas, document.body.firstChild);
+
+  // Glowing orbs
+  const orbs = [
+    {c:dark?"rgba(120,60,255,0.22)":"rgba(120,60,255,0.10)",s:360,x:"10%",y:"5%",d:7.5},
+    {c:dark?"rgba(50,90,255,0.16)":"rgba(50,90,255,0.08)",s:280,x:"75%",y:"20%",d:9.2},
+    {c:dark?"rgba(200,60,180,0.13)":"rgba(200,60,180,0.07)",s:220,x:"35%",y:"55%",d:11},
+    {c:dark?"rgba(60,180,220,0.10)":"rgba(60,180,220,0.06)",s:200,x:"85%",y:"70%",d:8.3},
+    {c:dark?"rgba(80,200,120,0.07)":"rgba(80,200,120,0.04)",s:180,x:"20%",y:"80%",d:13},
+  ];
+  orbs.forEach((o,i)=>{
+    const d = document.createElement('div');
+    d.className='orb';
+    Object.assign(d.style,{left:o.x,top:o.y,width:`${o.s}px`,height:`${o.s}px`,background:o.c,animation:`bgOrb ${o.d}s ${i*1.6}s ease-in-out infinite`,transform:'translate(-50%,-50%)'});
+    document.body.insertBefore(d, document.body.firstChild);
+  });
+
+  if(!dark) return; // stars & particles only in dark mode
+
+  // Stars
+  for(let i=0;i<60;i++){
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random()<0.3 ? 3 : Math.random()<0.5 ? 2 : 1;
+    const colors = ['#fff','#e0d0ff','#b0a0ff','#80c0ff','#ffd080'];
+    s.style.cssText=`--d:${2+Math.random()*4}s;--dl:${Math.random()*5}s;left:${Math.random()*100}%;top:${Math.random()*100}%;width:${size}px;height:${size}px;background:${colors[Math.floor(Math.random()*colors.length)]};box-shadow:0 0 ${size*3}px currentColor;`;
+    document.body.insertBefore(s, document.body.firstChild);
+  }
+
+  // Floating particles
+  for(let i=0;i<18;i++){
+    const p = document.createElement('div');
+    p.className='particle';
+    const size = 2+Math.random()*4;
+    const colors=['rgba(160,96,255,0.6)','rgba(100,180,255,0.5)','rgba(255,100,200,0.4)','rgba(80,210,160,0.4)','rgba(255,200,80,0.3)'];
+    p.style.cssText=`--d:${8+Math.random()*14}s;--dl:${-Math.random()*15}s;left:${Math.random()*100}%;top:${60+Math.random()*50}%;width:${size}px;height:${size}px;background:${colors[Math.floor(Math.random()*colors.length)]};border-radius:50%;`;
+    document.body.insertBefore(p, document.body.firstChild);
+  }
+}
+
+// ─── SCREENS ─────────────────────────────────────────────────────────────────
+
+function screenHome() {
+  const max = Math.max(1,S.players.length-1);
+
+  // impostor display value
+  const impVal = S.impostorMode==='balanced'?'⚖️':S.impostorMode==='chaos'?'🌪️':S.impostorMode==='random'?`${S.impostorMin}-${S.impostorMax}`:String(S.impostorCount);
+
+  const wrap = el('div',{className:'screen',style:{color:T.text}});
+
+  // ── Logo banner (replaces "Nastavení hry" heading) ──
+  const banner = el('div',{style:{
+    display:'flex',alignItems:'center',justifyContent:'space-between',
+    animation:'slideUp .3s ease',marginBottom:'4px'
+  }});
+
+  // left: logo + title
+  const logoRow = el('div',{style:{display:'flex',alignItems:'center',gap:'12px'}});
+  const logoIcon = el('div',{style:{
+    width:'52px',height:'52px',borderRadius:'16px',
+    background:'linear-gradient(135deg,#7c3aed,#a855f7)',
+    display:'flex',alignItems:'center',justifyContent:'center',
+    fontSize:'26px',boxShadow:'0 6px 20px rgba(120,60,255,0.45)',
+    animation:'float 3.5s ease-in-out infinite',flexShrink:'0'
+  }},'🕵️');
+  const titleBox = el('div',null,
+    el('div',{style:{fontSize:'22px',fontWeight:'900',color:T.text,lineHeight:'1.1'}},'SpyFall'),
+    el('div',{style:{fontSize:'12px',color:T.muted,fontWeight:'600'}},'Kdo je podvodník?')
+  );
+  logoRow.appendChild(logoIcon);
+  logoRow.appendChild(titleBox);
+  banner.appendChild(logoRow);
+
+  // right: small settings button
+  const settBtn = el('button',{
+    className:'tap',
+    style:{background:T.card,border:`1.5px solid ${T.border}`,borderRadius:'14px',
+      width:'44px',height:'44px',cursor:'pointer',fontSize:'20px',
+      display:'flex',alignItems:'center',justifyContent:'center',color:T.muted,
+      boxShadow:`0 2px 10px ${T.shadow}`,flexShrink:'0'},
+    onClick:()=>setState({screen:'settings'})
+  },'⚙️');
+  rippleEffect(settBtn);
+  banner.appendChild(settBtn);
+  wrap.appendChild(banner);
+
+  // players + impostors cards
+  const row1 = el('div',{style:{display:'flex',gap:'12px',animation:'slideUp .35s ease'}});
+  [{icon:'👥',label:'Hráči',val:String(S.players.length),sc:'players'},{icon:'🕵️',label:'Podvodníci',val:impVal}].forEach(item=>{
+    const c = card([
+      el('div',{style:{fontSize:'24px'}},item.icon),
+      el('div',{style:{fontSize:'12px',color:T.muted}},item.label),
+      el('div',{style:{fontSize:'30px',fontWeight:'900',color:T.text}},item.val),
+    ], item.sc ? ()=>setState({screen:item.sc}) : ()=>showImpostorSheet(max), {flex:'1',flexDirection:'column',alignItems:'center',padding:'18px 12px',gap:'5px'});
+    row1.appendChild(c);
+  });
+  wrap.appendChild(row1);
+
+  // category
+  const catWrap = el('div',{style:{animation:'slideUp .4s ease'}});
+  catWrap.appendChild(sectionLabel('▲ Kategorie'));
+  catWrap.appendChild(card([
+    el('div',{style:{width:'40px',height:'40px',borderRadius:'11px',background:'rgba(140,80,255,0.2)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'20px',flexShrink:'0'}},'📂'),
+    el('div',{style:{flex:'1'}},el('div',{style:{fontWeight:'700',fontSize:'14px',color:T.text}}, S.selectedCategories.length===0?'Všechny kategorie':S.selectedCategories.slice(0,2).join(', ')+(S.selectedCategories.length>2?` +${S.selectedCategories.length-2}`:''))),
+    el('div',{style:{color:T.muted,fontSize:'18px'}},'›'),
+  ], ()=>setState({screen:'category'})));
+  wrap.appendChild(catWrap);
+
+  // toggles
+  const togWrap = el('div',{style:{animation:'slideUp .45s ease',display:'flex',flexDirection:'column',gap:'10px'}});
+  togWrap.appendChild(sectionLabel('◈ Možnosti'));
+  [{label:'Zobrazit kategorii podvodníkovi',key:'showCategoryToImpostor'},{label:'Zobrazit nápovědu podvodníkovi',key:'showHintToImpostor'}].forEach(({label,key})=>{
+    const c = card([
+      el('span',{style:{fontSize:'14px',color:T.text,flex:'1'}},label),
+      toggle(S[key], v=>setState({[key]:v})),
+    ], null, {justifyContent:'space-between'});
+    togWrap.appendChild(c);
+  });
+  wrap.appendChild(togWrap);
+
+  wrap.appendChild(el('div',{style:{flex:'1'}}));
+  const startB = btn('🚀 Spustit hru', startGame, {animation:'glow 3s 1s infinite'});
+  wrap.appendChild(el('div',{style:{animation:'slideUp .55s ease'}},startB));
+  return wrap;
+}
+
+function showImpostorSheet(max) {
+  const ov = el('div',{className:'overlay',onClick:e=>{if(e.target===ov)ov.remove();}});
+  const sh = el('div',{className:'sheet',style:{background:T.card}});
+  sh.appendChild(el('h2',{style:{margin:0,fontSize:'19px',fontWeight:'900',color:T.text}},'🕵️ Mód podvodníků'));
+
+  // mode pills
+  const pills = el('div',{style:{display:'flex',gap:'8px',flexWrap:'wrap'}});
+  [{id:'fixed',icon:'🔢',label:'Pevný',desc:'Vždy přesně N'},
+   {id:'balanced',icon:'⚖️',label:'Vyvážený',desc:'~1 na 3 hráče'},
+   {id:'chaos',icon:'🌪️',label:'Chaos',desc:'Může být kdokoliv'},
+   {id:'random',icon:'🎲',label:'Náhodný',desc:'Vlastní rozsah'}
+  ].forEach(m=>{
+    const active = S.impostorMode===m.id;
+    const p = el('button',{
+      className:'tap',
+      style:{flex:'1',minWidth:'calc(50% - 4px)',background:active?'linear-gradient(135deg,#7c3aed,#a855f7)':T.input,
+        border:`1.5px solid ${active?'#a060ff':T.border}`,borderRadius:'14px',padding:'12px 10px',
+        cursor:'pointer',textAlign:'center',color:active?'#fff':T.text,transition:'all .2s',position:'relative',overflow:'hidden'},
+      onClick:()=>{ setState({impostorMode:m.id}); ov.remove(); showImpostorSheet(max); }
+    },
+      el('div',{style:{fontSize:'20px',marginBottom:'3px'}},m.icon),
+      el('div',{style:{fontWeight:'800',fontSize:'14px'}},m.label),
+      el('div',{style:{fontSize:'11px',opacity:'0.7',marginTop:'2px'}},m.desc)
+    );
+    rippleEffect(p);
+    pills.appendChild(p);
+  });
+  sh.appendChild(pills);
+
+  // mode detail
+  const detail = el('div',{style:{marginTop:'4px'}});
+  if(S.impostorMode==='fixed'){
+    const row = el('div',{style:{display:'flex',alignItems:'center',gap:'18px',justifyContent:'center',padding:'8px 0'}});
+    const minus = btn('−', ()=>{ setState({impostorCount:Math.max(1,S.impostorCount-1)}); ov.remove(); showImpostorSheet(max); },{width:'52px',padding:'12px',fontSize:'24px'},'danger');
+    const numBox = el('div',{style:{width:'64px',height:'64px',borderRadius:'18px',background:'linear-gradient(135deg,#7c3aed,#a855f7)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'30px',fontWeight:'900',color:'#fff',boxShadow:'0 6px 24px rgba(120,60,255,0.45)',animation:'bounceIn .3s ease'}},String(S.impostorCount));
+    const plus = btn('+', ()=>{ setState({impostorCount:Math.min(max,S.impostorCount+1)}); ov.remove(); showImpostorSheet(max); },{width:'52px',padding:'12px',fontSize:'24px'});
+    row.append(minus,numBox,plus);
+    detail.appendChild(row);
+  } else if(S.impostorMode==='balanced'){
+    detail.appendChild(el('div',{style:{background:T.input,borderRadius:'14px',padding:'14px 16px',textAlign:'center',border:`1px solid ${T.border}`,color:T.text,fontSize:'13px'}},
+      `Automaticky: 1 podvodník na každé 3 hráče`,
+      el('div',{style:{fontSize:'12px',color:T.faint,marginTop:'4px'}},`Pro ${S.players.length} hráčů → ${Math.max(1,Math.floor(S.players.length/3))} podvodník${Math.max(1,Math.floor(S.players.length/3))===1?'':'i'}`)
+    ));
+  } else if(S.impostorMode==='chaos'){
+    detail.appendChild(el('div',{style:{background:'rgba(255,100,50,0.08)',borderRadius:'14px',padding:'14px 16px',textAlign:'center',border:'1px solid rgba(255,100,50,0.25)'}},
+      el('div',{style:{fontSize:'28px',marginBottom:'6px',animation:'shake 1s infinite'}},'🌪️'),
+      el('div',{style:{fontSize:'14px',fontWeight:'700',color:'#ff9060'}},'Nikdo neví kolik podvodníků je!'),
+      el('div',{style:{fontSize:'12px',color:T.faint,marginTop:'4px'}},`Náhodně 1 až ${Math.max(1,S.players.length-1)} podvodníků`)
+    ));
+  } else if(S.impostorMode==='random'){
+    const rw = el('div',{style:{display:'flex',flexDirection:'column',gap:'10px'}});
+    rw.appendChild(el('div',{style:{fontSize:'13px',color:T.muted}},'Rozsah podvodníků:'));
+    ['Min','Max'].forEach((lbl,li)=>{
+      const row2 = el('div',{style:{display:'flex',alignItems:'center',gap:'12px'}});
+      row2.appendChild(el('span',{style:{fontSize:'13px',color:T.text,minWidth:'28px'}},lbl+':'));
+      const numRow = el('div',{style:{display:'flex',gap:'6px'}});
+      [1,2,3,4].forEach(n=>{
+        const cur = li===0?(S.impostorMin||1):(S.impostorMax||2);
+        if(li===1&&n<(S.impostorMin||1))return;
+        const nb = el('button',{
+          className:'tap',
+          style:{width:'38px',height:'38px',borderRadius:'10px',border:`1.5px solid ${cur===n?'#a060ff':T.border}`,background:cur===n?'linear-gradient(135deg,#7c3aed,#a855f7)':T.input,color:cur===n?'#fff':T.text,fontWeight:'700',fontSize:'16px',cursor:'pointer'},
+          onClick:()=>{ setState(li===0?{impostorMin:n,impostorMax:Math.max(S.impostorMax||2,n)}:{impostorMax:n}); ov.remove(); showImpostorSheet(max); }
+        },String(n));
+        rippleEffect(nb);
+        numRow.appendChild(nb);
+      });
+      row2.appendChild(numRow);
+      rw.appendChild(row2);
+    });
+    rw.appendChild(el('div',{style:{fontSize:'12px',color:T.faint}},`Každou hru jiný počet: ${S.impostorMin||1}–${S.impostorMax||2} podvodníků`));
+    detail.appendChild(rw);
+  }
+  sh.appendChild(detail);
+  sh.appendChild(btn('Potvrdit', ()=>ov.remove()));
+  ov.appendChild(sh);
+  document.body.appendChild(ov);
+}
+
+function screenPlayers() {
+  const wrap = el('div',{className:'screen',style:{color:T.text}});
+  const hdr = el('div',{style:{display:'flex',alignItems:'center',gap:'10px',animation:'slideUp .3s ease'}});
+  hdr.appendChild(backBtn('home'));
+  hdr.appendChild(el('h1',{style:{margin:0,fontSize:'22px',fontWeight:'900',color:T.text}},'👥 Hráči'));
+  hdr.appendChild(el('span',{style:{marginLeft:'auto',background:'rgba(120,60,255,0.15)',borderRadius:'20px',padding:'4px 12px',fontSize:'13px',fontWeight:'700',color:'#a060ff'}},String(S.players.length)));
+  wrap.appendChild(hdr);
+  wrap.appendChild(el('p',{style:{margin:'0 0 2px',fontSize:'13px',color:T.muted}},'Klepni na jméno pro úpravu ✏️'));
+
+  const list = el('div',{style:{display:'flex',flexDirection:'column',gap:'9px'}});
+
+  function renderList() {
+    list.innerHTML='';
+    S.players.forEach((p,i)=>{
+      const row = el('div',{style:{background:T.card,border:`1px solid ${T.border}`,borderLeft:`3px solid ${ACCENT[i%ACCENT.length]}`,borderRadius:'14px',padding:'10px 12px',display:'flex',alignItems:'center',gap:'12px',animation:`popIn .35s ${i*.04}s both`,color:T.text}});
+      const av = el('div',{style:{width:'44px',height:'44px',borderRadius:'12px',background:AVATAR_COLORS[i%AVATAR_COLORS.length],display:'flex',alignItems:'center',justifyContent:'center',fontSize:'17px',fontWeight:'900',color:'#fff',flexShrink:'0',boxShadow:`0 2px 10px ${ACCENT[i%ACCENT.length]}55`}},(p[0]||'?').toUpperCase());
+      row.appendChild(av);
+
+      // name span — click to edit
+      const nameSpan = el('span',{style:{fontWeight:'600',flex:'1',fontSize:'15px',cursor:'pointer',color:T.text},onClick:()=>{
+        nameSpan.style.display='none';
+        inp.style.display='block';
+        inp.focus();
+      }},p);
+      const inp = el('input',{
+        style:{flex:'1',background:T.input,border:`1.5px solid #a060ff`,borderRadius:'10px',padding:'7px 11px',color:T.text,fontSize:'15px',outline:'none',display:'none',fontFamily:'inherit'},
+        value:p,
+        onKeydown:e=>{if(e.key==='Enter'||e.key==='Escape'){const v=inp.value.trim();if(v){const pl=[...S.players];pl[i]=v;setState({players:pl});}else{inp.style.display='none';nameSpan.style.display='';}}},
+        onBlur:()=>{const v=inp.value.trim();if(v){const pl=[...S.players];pl[i]=v;setState({players:pl});}else{inp.style.display='none';nameSpan.style.display='';}}
+      });
+      row.appendChild(nameSpan);
+      row.appendChild(inp);
+      row.appendChild(el('span',{style:{background:'rgba(160,96,255,0.12)',borderRadius:'8px',padding:'2px 8px',fontSize:'12px',color:T.muted}},`#${i+1}`));
+      const rmv = el('button',{style:{background:'none',border:'none',color:'#ff6060',fontSize:'18px',cursor:'pointer',padding:'2px 4px'},onClick:()=>setState({players:S.players.filter((_,j)=>j!==i)})},'✕');
+      row.appendChild(rmv);
+      list.appendChild(row);
+    });
+  }
+  renderList();
+  wrap.appendChild(list);
+
+  // add input
+  const addRow = el('div',{style:{display:'flex',gap:'8px',animation:'slideUp .4s ease'}});
+  const addInp = el('input',{placeholder:'Nové jméno...',style:{flex:'1',background:T.input,border:`1.5px solid ${T.border}`,borderRadius:'12px',padding:'12px 14px',color:T.text,fontSize:'15px',outline:'none'},
+    onKeydown:e=>{if(e.key==='Enter'){const v=addInp.value.trim();if(v){setState({players:[...S.players,v]});addInp.value='';}}
+  }});
+  addRow.appendChild(addInp);
+  addRow.appendChild(btn('+',()=>{const v=addInp.value.trim();if(v){setState({players:[...S.players,v]});addInp.value='';}},{width:'auto',padding:'12px 20px',fontSize:'22px'}));
+  wrap.appendChild(addRow);
+  wrap.appendChild(el('div',{style:{flex:'1'}}));
+  const brow = el('div',{style:{display:'flex',gap:'10px'}});
+  brow.appendChild(btn('− Odebrat',()=>{if(S.players.length>1)setState({players:S.players.slice(0,-1)});},{flex:'1'},'danger'));
+  brow.appendChild(btn('+ Přidat',()=>setState({players:[...S.players,`Hráč ${S.players.length+1}`]}),{flex:'1'},'outline'));
+  wrap.appendChild(brow);
+  return wrap;
+}
+
+function screenCategory() {
+  const ac = allCats();
+  const cats = Object.keys(ac);
+  const wrap = el('div',{className:'screen',style:{color:T.text}});
+  const hdr = el('div',{style:{display:'flex',alignItems:'center',gap:'10px',animation:'slideUp .3s ease'}});
+  hdr.appendChild(backBtn('home'));
+  hdr.appendChild(el('h1',{style:{margin:0,fontSize:'22px',fontWeight:'900',color:T.text}},'📂 Kategorie'));
+  wrap.appendChild(hdr);
+
+  const grid = el('div',{className:'grid2'});
+
+  // All categories
+  const allSel = S.selectedCategories.length===0;
+  grid.appendChild(card([
+    el('span',{style:{fontSize:'18px'}},'🌐'),
+    el('div',{style:{fontWeight:'700',color:T.text}},'Všechny'),
+    el('div',{style:{fontSize:'11px',color:T.muted}},'Vše dohromady'),
+  ],()=>setState({selectedCategories:[]}),{flexDirection:'column',alignItems:'flex-start',padding:'14px',gap:'5px',border:'1.5px solid #c8902a',background:allSel?'rgba(200,144,42,0.15)':T.card},allSel));
+
+  // Create custom
+  grid.appendChild(card([
+    el('span',{style:{fontSize:'18px'}},'➕'),
+    el('div',{style:{fontWeight:'700',color:'#50d090'}},'Vlastní'),
+    el('div',{style:{fontSize:'11px',color:T.muted}},'Vytvořit kategorii'),
+  ],()=>showCreateCategory(),{flexDirection:'column',alignItems:'flex-start',padding:'14px',gap:'5px',border:'1.5px solid #30a060',background:'rgba(48,160,96,0.08)'}));
+
+  cats.forEach((cat,i)=>{
+    const sel = S.selectedCategories.includes(cat);
+    const isCustom = (S.customCategories||[]).some(c=>c.name===cat);
+    const children = [
+      el('div',{style:{fontWeight:'700',fontSize:'14px',color:T.text}},cat),
+      el('div',{style:{display:'flex',alignItems:'center',gap:'5px',marginTop:'10px'}},
+        el('div',{style:{width:'7px',height:'7px',borderRadius:'50%',background:isCustom?'#50d090':'#3ab8ff'}}),
+        el('span',{style:{fontSize:'11px',color:T.muted}},`${ac[cat]?.length} slov`),
+        ...(isCustom?[el('span',{style:{fontSize:'10px',color:'#50d090',fontWeight:'700'}},'VLASTNÍ')]:[])
+      )
+    ];
+    if(isCustom){
+      const delBtn = el('button',{style:{position:'absolute',top:'8px',right:'8px',background:'rgba(255,60,60,0.2)',border:'none',color:'#ff8080',borderRadius:'8px',width:'22px',height:'22px',cursor:'pointer',fontSize:'11px'},onClick:e=>{e.stopPropagation();setState({customCategories:(S.customCategories||[]).filter(c=>c.name!==cat),selectedCategories:S.selectedCategories.filter(c=>c!==cat)});}},  '✕');
+      children.push(delBtn);
+    }
+    const c = card(children, ()=>setState({selectedCategories:sel?S.selectedCategories.filter(c=>c!==cat):[...S.selectedCategories,cat]}),
+      {flexDirection:'column',alignItems:'flex-start',padding:'14px',gap:'4px',animation:`popIn .35s ${i*.03}s both`,position:'relative'},sel);
+    grid.appendChild(c);
+  });
+  wrap.appendChild(grid);
+  return wrap;
+}
+
+function showCreateCategory() {
+  const ov = el('div',{className:'overlay',onClick:e=>{if(e.target===ov)ov.remove();}});
+  const sh = el('div',{className:'sheet',style:{background:T.card}});
+  sh.appendChild(el('h2',{style:{margin:0,fontSize:'19px',fontWeight:'900',color:T.text}},'✨ Vlastní kategorie'));
+  sh.appendChild(el('div',{style:{fontSize:'12px',color:T.muted,marginBottom:'6px'}},'Název'));
+  const nameInp = el('input',{placeholder:'např. Minecraft...',style:{width:'100%',background:T.input,border:`1.5px solid ${T.border}`,borderRadius:'12px',padding:'11px 14px',color:T.text,fontSize:'15px',outline:'none'}});
+  sh.appendChild(nameInp);
+  sh.appendChild(el('div',{style:{fontSize:'12px',color:T.muted,marginBottom:'6px',marginTop:'10px'}},'Slova (každé na nový řádek nebo čárka)'));
+  const wordsTA = el('textarea',{placeholder:'slovo1\nslovo2\n...',rows:'5',style:{width:'100%',background:T.input,border:`1.5px solid ${T.border}`,borderRadius:'12px',padding:'11px 14px',color:T.text,fontSize:'14px',outline:'none',resize:'vertical'}});
+  sh.appendChild(wordsTA);
+  const cntLbl = el('div',{style:{fontSize:'11px',color:T.faint,marginTop:'4px'}},'0 slov');
+  wordsTA.addEventListener('input',()=>{cntLbl.textContent=`${wordsTA.value.split(/[\n,]+/).filter(w=>w.trim()).length} slov`;});
+  sh.appendChild(cntLbl);
+  const brow = el('div',{style:{display:'flex',gap:'10px',marginTop:'4px'}});
+  brow.appendChild(btn('Zrušit',()=>ov.remove(),{flex:'1'},'outline'));
+  brow.appendChild(btn('Uložit',()=>{
+    const name=nameInp.value.trim(); const words=wordsTA.value.split(/[\n,]+/).map(w=>w.trim()).filter(Boolean);
+    if(!name||words.length<2)return;
+    setState({customCategories:[...(S.customCategories||[]),{name,words}],selectedCategories:[...S.selectedCategories,name]});
+    ov.remove();
+  },{flex:'1'}));
+  sh.appendChild(brow);
+  ov.appendChild(sh);
+  document.body.appendChild(ov);
+}
+
+function screenPlayerSelect() {
+  const round = S.round;
+  const seenSet = new Set(S.seenPlayers);
+  const allSeen = seenSet.size >= round.orderedAssignments.length;
+  const remaining = round.orderedAssignments.length - seenSet.size;
+
+  const wrap = el('div',{className:'screen',style:{color:T.text}});
+
+  const hdr = el('div',{style:{display:'flex',alignItems:'center',gap:'10px',animation:'slideUp .3s ease'}});
+  hdr.appendChild(backBtn('home'));
+  hdr.appendChild(el('h1',{style:{margin:0,fontSize:'22px',fontWeight:'900',color:T.text}},'👥 Hráči'));
+  wrap.appendChild(hdr);
+
+  // progress bar
+  const prog = card([
+    el('div',{style:{display:'flex',flexDirection:'column',gap:'8px',width:'100%'}},
+      el('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between'}},
+        el('span',{style:{fontSize:'13px',color:allSeen?'#50d090':T.muted}},allSeen?'🎉 Všichni viděli svou kartu!':'👆 Zbývá '+remaining+' hráč'+(remaining===1?'':remaining<5?'i':'ů')),
+        el('span',{style:{fontSize:'12px',fontWeight:'700',color:T.muted}},`${seenSet.size}/${round.orderedAssignments.length}`)
+      ),
+      el('div',{style:{height:'5px',background:T.toggle,borderRadius:'5px',overflow:'hidden'}},
+        el('div',{style:{height:'100%',width:`${(seenSet.size/round.orderedAssignments.length)*100}%`,background:'linear-gradient(90deg,#7c3aed,#50d090)',borderRadius:'5px',transition:'width .5s'}})
+      )
+    )
+  ], null, {animation:'slideUp .35s ease'});
+  wrap.appendChild(prog);
+
+  // player grid
+  const grid = el('div',{style:{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'13px'}});
+  round.orderedAssignments.forEach((a,i)=>{
+    const seen = seenSet.has(i);
+    const ac = ACCENT[i%ACCENT.length];
+    const cell = el('div',{
+      className:seen?'':'tap',
+      style:{background:seen?(S.theme==='dark'?'linear-gradient(135deg,#081a09,#0d2610)':'#e8f5e9'):T.card,border:seen?'1.5px solid #30a060':`1.5px solid ${T.border}`,borderRadius:'20px',padding:'20px 12px 16px',display:'flex',flexDirection:'column',alignItems:'center',cursor:seen?'default':'pointer',gap:'8px',position:'relative',overflow:'hidden',animation:`popIn .4s ${i*.07}s both`,transition:'border .3s,background .4s'},
+      onClick: seen?null:e=>openCard(i,e)
+    });
+    if(!seen) rippleEffect(cell);
+
+    // corner dot or checkmark
+    if(seen){
+      const ck=el('div',{style:{position:'absolute',top:'10px',right:'10px',width:'22px',height:'22px',borderRadius:'50%',background:'#30a060',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'12px',color:'#fff',animation:'checkPop .4s ease'}},'✓');
+      cell.appendChild(ck);
+    } else {
+      cell.appendChild(el('div',{style:{position:'absolute',top:'11px',right:'11px',width:'11px',height:'11px',borderRadius:'50%',background:AVATAR_COLORS[i%AVATAR_COLORS.length],boxShadow:`0 0 8px ${ac}aa`}}));
+    }
+
+    const av=el('div',{style:{width:'74px',height:'74px',borderRadius:'50%',background:seen?(S.theme==='dark'?'#1a3a22':'#c8e6c9'):AVATAR_COLORS[i%AVATAR_COLORS.length],display:'flex',alignItems:'center',justifyContent:'center',fontSize:'28px',fontWeight:'900',color:seen?(S.theme==='dark'?'#50d090':'#2e7d32'):'#fff',boxShadow:seen?'0 2px 10px rgba(40,160,80,0.3)':`0 4px 18px rgba(0,0,0,0.25)`,animation:seen?'none':'pulse 2.5s infinite',transition:'all .4s'}}, seen?'🔒':(a.name[0]||'?').toUpperCase());
+    cell.appendChild(av);
+    cell.appendChild(el('div',{style:{fontWeight:'700',fontSize:'15px',color:seen?'#50d090':T.text,transition:'color .3s'}},a.name));
+    cell.appendChild(el('div',{style:{fontSize:'11px',color:seen?'#30a060':T.faint}},seen?'Viděno ✓':'Klepni'));
+    grid.appendChild(cell);
+  });
+  wrap.appendChild(grid);
+
+  if(allSeen){
+    const sb = btn('🚀 Všichni připraveni — Hrát!', ()=>setState({screen:'playing'}), {animation:'bounceIn .5s ease,glow 2.5s infinite'});
+    wrap.appendChild(el('div',{style:{animation:'bounceIn .55s ease'}},sb));
+  }
+
+  return wrap;
+}
+
+function openCard(idx, e) {
+  const round = S.round;
+  const ap = round.orderedAssignments[idx];
+  const ov = el('div',{style:{position:'fixed',inset:'0',background:'rgba(0,0,0,0.95)',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',zIndex:'400',padding:'24px',animation:'fadeIn .18s ease'},
+    onClick:e2=>{if(e2.target===ov){markSeen(idx);ov.remove();}}});
+
+  const inner = el('div',{style:{width:'100%',maxWidth:'360px',display:'flex',flexDirection:'column',gap:'16px',animation:'popIn .35s ease'}});
+  inner.appendChild(el('div',{style:{textAlign:'center'}},
+    el('div',{style:{fontSize:'11px',color:'rgba(255,255,255,0.45)',letterSpacing:'2.5px',textTransform:'uppercase'}},'Hráč'),
+    el('div',{style:{fontSize:'28px',fontWeight:'900',color:'#fff',marginTop:'5px'}},ap.name)
+  ));
+
+  if(ap.isImpostor){
+    const box = el('div',{style:{background:'linear-gradient(135deg,#3a0707,#790e0e,#b01818)',borderRadius:'24px',padding:'36px 28px',textAlign:'center',boxShadow:'0 20px 70px rgba(190,20,20,0.65)',animation:'impostorPulse 2s infinite,popIn .4s ease'}},
+      el('div',{style:{fontSize:'58px',marginBottom:'10px',animation:'shake .8s .2s ease,float 3s 1.5s ease-in-out infinite'}},'🕵️'),
+      el('div',{style:{fontSize:'10px',letterSpacing:'3.5px',color:'rgba(255,150,150,0.65)',textTransform:'uppercase',marginBottom:'6px'}},'⚠ Pozor!'),
+      el('div',{style:{fontSize:'30px',fontWeight:'900',color:'#ff6060',animation:'pulseRed 1.6s infinite'}},'Jsi PODVODNÍK!'),
+      el('div',{style:{fontSize:'14px',color:'rgba(255,150,150,0.5)',marginTop:'9px'}},'Snaž se splynout s ostatními 🎭')
+    );
+    if(round.showCategoryToImpostor){
+      box.appendChild(el('div',{style:{marginTop:'18px',background:'rgba(255,50,50,0.14)',borderRadius:'14px',padding:'12px 16px',border:'1px solid rgba(255,80,80,0.28)'}},
+        el('div',{style:{fontSize:'10px',color:'rgba(255,150,150,0.55)',letterSpacing:'2px',marginBottom:'4px'}},'KATEGORIE'),
+        el('div',{style:{fontSize:'18px',fontWeight:'800',color:'#ffaaaa'}},round.category)
+      ));
+    }
+    inner.appendChild(box);
+  } else {
+    inner.appendChild(el('div',{style:{background:'linear-gradient(135deg,#050e20,#0b2548,#0f3e90)',borderRadius:'24px',padding:'36px 28px',textAlign:'center',boxShadow:'0 20px 70px rgba(15,70,180,0.55)',animation:'popIn .4s ease'}},
+      el('div',{style:{fontSize:'58px',marginBottom:'10px',animation:'float 3s ease-in-out infinite'}},'🔑'),
+      el('div',{style:{fontSize:'10px',letterSpacing:'3.5px',color:'rgba(150,200,255,0.6)',textTransform:'uppercase',marginBottom:'6px'}},'Tajné slovo'),
+      el('div',{style:{fontSize:'40px',fontWeight:'900',color:'#fff',animation:'wordGlow 2.5s infinite'}},round.word),
+      el('div',{style:{marginTop:'16px',background:'rgba(70,130,255,0.13)',borderRadius:'14px',padding:'12px 16px',border:'1px solid rgba(100,160,255,0.2)'}},
+        el('div',{style:{fontSize:'10px',color:'rgba(150,200,255,0.55)',letterSpacing:'2px',marginBottom:'4px'}},'KATEGORIE'),
+        el('div',{style:{fontSize:'16px',fontWeight:'700',color:'#90c8ff'}},round.category)
+      ),
+      el('div',{style:{fontSize:'12px',color:'rgba(150,200,255,0.35)',marginTop:'12px'}},'Ostatní ho neznají! 🤫')
+    ));
+  }
+  inner.appendChild(btn('✓ Přečteno — zavřít 🔒', ()=>{markSeen(idx);ov.remove();}));
+  ov.appendChild(inner);
+  document.body.appendChild(ov);
+}
+
+function markSeen(i) {
+  const next = [...new Set([...S.seenPlayers,i])];
+  setState({seenPlayers:next});
+  if(next.length>=S.round.orderedAssignments.length) confettiBurst();
+}
+
+function screenPlaying() {
+  let timerVal = 0, running = false, timerInterval = null;
+  const round = S.round;
+  const wrap = el('div',{className:'screen',style:{color:T.text}});
+  wrap.appendChild(el('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',animation:'slideUp .3s ease'}},
+    el('h1',{style:{margin:0,fontSize:'22px',fontWeight:'900',color:T.text}},'🎮 Hra probíhá')
+  ));
+
+  // timer
+  const timerDisp = el('div',{style:{fontSize:'54px',fontWeight:'900',fontVariantNumeric:'tabular-nums',color:T.text,letterSpacing:'-2px'}},'00:00');
+  const fmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+
+  const playBtn = btn(t('play'),()=>{
+    if(running){clearInterval(timerInterval);running=false;playBtn.textContent=t('play');}
+    else{timerInterval=setInterval(()=>{timerVal++;timerDisp.textContent=fmt(timerVal);},1000);running=true;playBtn.textContent=t('pause');}
+  },{width:'auto',padding:'10px 22px',fontSize:'15px'});
+  const resetBtn = btn(t('reset'),()=>{clearInterval(timerInterval);running=false;timerVal=0;timerDisp.textContent='00:00';playBtn.textContent=t('play');},{width:'auto',padding:'10px 22px',fontSize:'15px'},'outline');
+
+  const timerCard = card([
+    el('div',{style:{display:'flex',flexDirection:'column',alignItems:'center',gap:'12px',width:'100%'}},
+      timerDisp,
+      el('div',{style:{fontSize:'13px',color:T.muted}},t('timer')),
+      el('div',{style:{display:'flex',gap:'10px',justifyContent:'center'}},playBtn,resetBtn)
+    )
+  ],null,{animation:'popIn .4s ease'});
+  wrap.appendChild(timerCard);
+
+  wrap.appendChild(card([
+    el('div',{style:{width:'40px',height:'40px',borderRadius:'11px',background:'rgba(140,80,255,0.2)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'20px',flexShrink:'0'}},'📂'),
+    el('div',null,el('div',{style:{fontSize:'11px',color:T.muted}},'Kategorie'),el('div',{style:{fontWeight:'700',color:T.text}},round.category)),
+    el('div',{style:{marginLeft:'auto',fontSize:'13px',color:T.muted}},`${round.orderedAssignments.filter(a=>a.isImpostor).length} podv.`)
+  ],null,{gap:'12px'}));
+
+  const plist = el('div',{style:{display:'flex',flexDirection:'column',gap:'8px'}});
+  round.orderedAssignments.forEach((a,i)=>{
+    plist.appendChild(el('div',{style:{background:T.card,border:`1px solid ${T.border}`,borderRadius:'14px',padding:'10px 14px',display:'flex',alignItems:'center',gap:'12px',animation:`slideIn .35s ${i*.05}s both`,color:T.text}},
+      el('div',{style:{width:'36px',height:'36px',borderRadius:'10px',background:AVATAR_COLORS[i%AVATAR_COLORS.length],display:'flex',alignItems:'center',justifyContent:'center',fontWeight:'900',fontSize:'14px',color:'#fff',boxShadow:`0 2px 8px ${ACCENT[i%ACCENT.length]}55`}},(a.name[0]||'?').toUpperCase()),
+      el('span',{style:{fontWeight:'600',flex:'1'}},a.name),
+      el('span',{style:{background:'rgba(160,96,255,0.12)',borderRadius:'8px',padding:'2px 8px',fontSize:'12px',color:T.muted}},`#${i+1}`)
+    ));
+  });
+  wrap.appendChild(el('div',null,sectionLabel(t('players')),plist));
+  wrap.appendChild(el('div',{style:{flex:'1'}}));
+  wrap.appendChild(btn(t('endRound'),()=>{clearInterval(timerInterval);setState({screen:'results'});},{},'danger'));
+  return wrap;
+}
+
+function screenResults() {
+  const round = S.round;
+  confettiBurst();
+  const impostors = round.orderedAssignments.filter(a=>a.isImpostor);
+  const innocents = round.orderedAssignments.filter(a=>!a.isImpostor);
+  const wrap = el('div',{className:'screen',style:{color:T.text}});
+
+  wrap.appendChild(el('h1',{style:{margin:0,fontSize:'26px',fontWeight:'900',color:T.text,animation:'bounceIn .6s ease'}},'🏆 Výsledky'));
+
+  wrap.appendChild(card([
+    el('div',{style:{display:'flex',flexDirection:'column',alignItems:'center',gap:'6px',width:'100%',textAlign:'center'}},
+      el('div',{style:{fontSize:'13px',color:T.muted}},'Tajné slovo bylo'),
+      el('div',{style:{fontSize:'40px',fontWeight:'900',color:T.text,animation:S.theme==='dark'?'wordGlow 2.5s infinite':'none'}},round.word),
+      el('div',{style:{fontSize:'13px',color:T.faint}},'📂 '+round.category)
+    )
+  ],null,{flexDirection:'column',padding:'22px',animation:'popIn .5s .1s both',boxShadow:`0 8px 30px ${T.shadow}`}));
+
+  // impostors
+  const impWrap = el('div',{style:{animation:'slideUp .5s .2s both'}});
+  impWrap.appendChild(sectionLabel('🕵️ Podvodníci'));
+  const impList = el('div',{style:{display:'flex',flexDirection:'column',gap:'8px'}});
+  impostors.forEach((a,i)=>{
+    const idx = round.orderedAssignments.indexOf(a);
+    impList.appendChild(el('div',{style:{background:S.theme==='dark'?'rgba(200,50,50,0.12)':'#fff0f0',border:'1px solid rgba(200,50,50,0.3)',borderRadius:'14px',padding:'10px 14px',display:'flex',alignItems:'center',gap:'12px',animation:`popIn .4s ${i*.1}s both`,color:T.text}},
+      el('div',{style:{width:'40px',height:'40px',borderRadius:'12px',background:'linear-gradient(135deg,#7c1a1a,#c02020)',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:'900',fontSize:'17px',color:'#fff'}},(a.name[0]||'?').toUpperCase()),
+      el('span',{style:{fontWeight:'700',flex:'1'}},a.name),
+      el('span',{style:{fontSize:'22px',animation:'shake 1.2s .5s ease'}},'🕵️')
+    ));
+  });
+  impWrap.appendChild(impList);
+  wrap.appendChild(impWrap);
+
+  // innocents
+  const innWrap = el('div',{style:{animation:'slideUp .5s .35s both'}});
+  innWrap.appendChild(sectionLabel('✅ Nevinní'));
+  const innList = el('div',{style:{display:'flex',flexDirection:'column',gap:'8px'}});
+  innocents.forEach((a,i)=>{
+    const idx = round.orderedAssignments.indexOf(a);
+    innList.appendChild(el('div',{style:{background:T.card,border:`1px solid ${T.border}`,borderRadius:'14px',padding:'10px 14px',display:'flex',alignItems:'center',gap:'12px',animation:`popIn .4s ${i*.07}s both`,color:T.text}},
+      el('div',{style:{width:'40px',height:'40px',borderRadius:'12px',background:AVATAR_COLORS[idx%AVATAR_COLORS.length],display:'flex',alignItems:'center',justifyContent:'center',fontWeight:'900',fontSize:'17px',color:'#fff',boxShadow:`0 2px 8px ${ACCENT[idx%ACCENT.length]}55`}},(a.name[0]||'?').toUpperCase()),
+      el('span',{style:{fontWeight:'600',flex:'1'}},a.name),
+      el('span',{style:{color:'#50d090',fontSize:'20px',animation:'checkPop .5s .3s ease both'}},'✓')
+    ));
+  });
+  innWrap.appendChild(innList);
+  wrap.appendChild(innWrap);
+
+  wrap.appendChild(el('div',{style:{flex:'1'}}));
+  wrap.appendChild(el('div',{style:{animation:'slideUp .5s .5s both'}},btn('🔄 Hrát znovu',()=>setState({screen:'home'}))));
+  return wrap;
+}
+
+function screenSettings() {
+  const wrap = el('div',{className:'screen',style:{color:T.text}});
+  const hdr = el('div',{style:{display:'flex',alignItems:'center',gap:'10px',animation:'slideUp .3s ease'}});
+  hdr.appendChild(backBtn('home'));
+  hdr.appendChild(el('h1',{style:{margin:0,fontSize:'22px',fontWeight:'900',color:T.text}},'⚙️ Nastavení'));
+  wrap.appendChild(hdr);
+
+  // theme
+  const tWrap = el('div',{style:{animation:'slideUp .35s ease'}});
+  tWrap.appendChild(sectionLabel('🎨 '+t('appearance')));
+  tWrap.appendChild(card([
+    el('div',{style:{display:'flex',alignItems:'center',gap:'12px'}},
+      el('div',{style:{width:'40px',height:'40px',borderRadius:'11px',background:'rgba(140,80,255,0.2)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'20px'}},S.theme==='dark'?'🌙':'☀️'),
+      el('div',null,
+        el('div',{style:{fontWeight:'700',fontSize:'14px',color:T.text}},t('darkMode')),
+        el('div',{style:{fontSize:'12px',color:T.muted}},S.theme==='dark'?t('active'):t('inactive'))
+      )
+    ),
+    toggle(S.theme==='dark', v=>setState({theme:v?'dark':'light'}))
+  ],null,{justifyContent:'space-between'}));
+  wrap.appendChild(tWrap);
+
+  // language selector
+  const lWrap = el('div',{style:{animation:'slideUp .38s ease'}});
+  lWrap.appendChild(sectionLabel('🌐 '+t('language')));
+  const langRow = el('div',{style:{display:'flex',gap:'10px'}});
+  [['cs','🇨🇿 Čeština'],['en','🇬🇧 English']].forEach(([code,label])=>{
+    const active = (S.lang||'cs')===code;
+    const lb = el('button',{
+      className:'tap',
+      style:{flex:'1',padding:'13px 10px',borderRadius:'14px',fontSize:'15px',fontWeight:'700',cursor:'pointer',
+        border:`1.5px solid ${active?'#a060ff':T.border}`,
+        background:active?'linear-gradient(135deg,#7c3aed,#a855f7)':T.card,
+        color:active?'#fff':T.muted,transition:'all .2s',position:'relative',overflow:'hidden'},
+      onClick:()=>setState({lang:code})
+    },label);
+    rippleEffect(lb);
+    langRow.appendChild(lb);
+  });
+  lWrap.appendChild(langRow);
+  wrap.appendChild(lWrap);
+
+  // about
+  const aWrap = el('div',{style:{animation:'slideUp .42s ease'}});
+  aWrap.appendChild(sectionLabel('ℹ️ '+t('about')));
+  aWrap.appendChild(el('div',{style:{background:T.card,border:`1.5px solid ${T.border}`,borderRadius:'22px',padding:'28px 22px',textAlign:'center',display:'flex',flexDirection:'column',alignItems:'center',gap:'12px',boxShadow:`0 4px 20px ${T.shadow}`}},
+    el('div',{style:{width:'74px',height:'74px',borderRadius:'22px',background:'linear-gradient(135deg,#7c3aed,#a855f7)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'38px',boxShadow:'0 8px 28px rgba(120,60,255,0.45)',animation:'float 3.5s ease-in-out infinite'}},'🕵️'),
+    el('div',{style:{fontSize:'21px',fontWeight:'900',color:T.text}},'SpyFall CZ'),
+    el('div',{style:{fontSize:'13px',color:T.muted}},t('version')+' 1.0'),
+    el('div',{style:{width:'100%',height:'1px',background:T.border}}),
+    el('div',{style:{fontSize:'14px',color:T.muted,lineHeight:'1.8'}},
+      t('createdBy')+' ', el('span',{style:{fontWeight:'900',color:'#a060ff',fontSize:'15px'}},'Kryštof'),
+      document.createTextNode(' '+t('withHelp')+' '),
+      el('span',{style:{fontWeight:'900',color:'#60d0ff',fontSize:'15px'}},'Claude AI'),
+      document.createTextNode(' ✨')
+    ),
+    el('div',{style:{fontSize:'12px',color:T.faint}},'© 2026 Kryštof × Claude')
+  ));
+  wrap.appendChild(aWrap);
+
+  // stats
+  const sWrap = el('div',{style:{animation:'slideUp .5s ease'}});
+  sWrap.appendChild(sectionLabel('📊 '+t('stats')));
+  [{label:t('totalCats'),val:Object.keys(getCats()).length},{label:t('playersInGame'),val:S.players.length},{label:t('impostors'),val:S.impostorCount}].forEach(({label,val},i)=>{
+    const c = card([el('span',{style:{color:T.text}},label),el('span',{style:{fontWeight:'700',color:'#a060ff',fontSize:'16px',marginLeft:'auto'}},String(val))],null,{marginTop:i?'8px':'0'});
+    sWrap.appendChild(c);
+  });
+  wrap.appendChild(sWrap);
+
+  // reset button
+  const resetWrap = el('div',{style:{animation:'slideUp .6s ease',marginTop:'4px'}});
+  resetWrap.appendChild(btn(t('deleteData'), ()=>{
+    if(confirm(t('deleteConfirm'))) {
+      try { localStorage.removeItem('spyfall_save'); } catch(e) {}
+      S = {screen:"home",theme:"dark",lang:"cs",players:["Hráč 1","Hráč 2","Hráč 3","Hráč 4","Hráč 5"],impostorCount:2,impostorMode:"fixed",impostorMin:1,impostorMax:2,selectedCategories:[],showCategoryToImpostor:true,showHintToImpostor:false,customCategories:[],round:null,seenPlayers:[]};
+      T = DARK; render();
+    }
+  }, {fontSize:'14px',padding:'12px 18px'}, 'danger'));
+  wrap.appendChild(resetWrap);
+
+  return wrap;
+}
+
+// ─── GAME LOGIC ───────────────────────────────────────────────────────────────
+function startGame() {
+  const ac = allCats();
+  const cats = S.selectedCategories.length>0?S.selectedCategories:Object.keys(ac);
+  const category = pick(cats);
+  const words = ac[category];
+  const word = pick(words);
+  const np = S.players.length;
+  let count;
+  if(S.impostorMode==='balanced') count=Math.max(1,Math.floor(np/3));
+  else if(S.impostorMode==='chaos') count=Math.floor(Math.random()*(np-1))+1;
+  else if(S.impostorMode==='random'){const mn=S.impostorMin||1;const mx=Math.min(S.impostorMax||2,np-1);count=mn+Math.floor(Math.random()*(mx-mn+1));}
+  else count=S.impostorCount;
+  count=Math.min(count,np-1);
+  const shuffled=shuffle([...S.players]);
+  const impostorIdx=new Set(shuffle([...Array(shuffled.length).keys()]).slice(0,count));
+  const orderedAssignments=shuffled.map((name,i)=>({name,isImpostor:impostorIdx.has(i)}));
+  setState({screen:'playerSelect',seenPlayers:[],round:{word,category,hint:pick(words),orderedAssignments,showCategoryToImpostor:S.showCategoryToImpostor,showHintToImpostor:S.showHintToImpostor}});
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+  app.style.cssText = `min-height:100vh;background:${T.bg};color:${T.text};font-family:'Nunito','Segoe UI',sans-serif;display:flex;justify-content:center;position:relative;overflow:hidden;`;
+
+  buildBackground();
+
+  let screenEl;
+  switch(S.screen){
+    case 'home':         screenEl = screenHome(); break;
+    case 'players':      screenEl = screenPlayers(); break;
+    case 'category':     screenEl = screenCategory(); break;
+    case 'playerSelect': screenEl = screenPlayerSelect(); break;
+    case 'playing':      screenEl = screenPlaying(); break;
+    case 'results':      screenEl = screenResults(); break;
+    case 'settings':     screenEl = screenSettings(); break;
+    default:             screenEl = screenHome();
+  }
+  app.appendChild(screenEl);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+document.body.style.background = DARK.solid;
+render();
+</script>
+</body>
+</html>
